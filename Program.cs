@@ -6,6 +6,9 @@ class Program
               start
                 whole edad1
                 dec precio
+                whole contador
+                whole x
+                whole nombre
                 edad1 = 0
                 precio = 3.14
                 puts "Ingresa tu edad" # Esto es un comentario
@@ -19,7 +22,8 @@ class Program
                   x = 0
                 end
                 while contador < 1000
-                  contador = contador + 1 * 2 - 10.5 / 0.25
+                  contador = contador + 1 * 2 - 10 / 2
+                  precio = precio + 10.5 / 0.25
                 end
                 if contador <= 25
                   x = contador
@@ -57,6 +61,16 @@ class Program
             Console.WriteLine();
             Console.WriteLine("Arbol de sintaxis:");
             Console.WriteLine(tree.ToTreeString());
+            Console.WriteLine();
+            List<string> semanticErrors = SemanticAnalyzer.Analyze(tree);
+            if (semanticErrors.Count == 0)
+                Console.WriteLine("Analisis semantico: ACEPTADO");
+            else
+            {
+                Console.WriteLine("Analisis semantico: RECHAZADO");
+                foreach (string e in semanticErrors)
+                    Console.WriteLine(e);
+            }
         }
         else
         {
