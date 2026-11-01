@@ -13,6 +13,11 @@ static class SemanticAnalyzer
         return new List<string>(errors);
     }
 
+    public static Dictionary<string, (bool isWhole, int declLine)> GetSymbols()
+    {
+        return new Dictionary<string, (bool isWhole, int declLine)>(symbols);
+    }
+
     static void VisitPrograma(SyntaxNode node)
     {
         foreach (SyntaxNode child in node.children)

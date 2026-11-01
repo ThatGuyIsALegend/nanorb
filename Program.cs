@@ -67,7 +67,7 @@ class Program
             {
                 Console.WriteLine("Analisis semantico: ACEPTADO");
                 Console.WriteLine();
-                List<Quadruple> quads = IntermediateCodeGenerator.Generate(tree);
+                List<Quadruple> quads = IntermediateCodeGenerator.Generate(tree, SemanticAnalyzer.GetSymbols());
                 Console.WriteLine("Codigo intermedio (cuadruplos):");
                 Console.WriteLine("| # | Op | Arg1 | Arg2 | Resultado |");
                 Console.WriteLine("|---|----|------|------|-----------|");
