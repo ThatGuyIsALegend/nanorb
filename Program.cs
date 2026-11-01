@@ -64,7 +64,19 @@ class Program
             Console.WriteLine();
             List<string> semanticErrors = SemanticAnalyzer.Analyze(tree);
             if (semanticErrors.Count == 0)
+            {
                 Console.WriteLine("Analisis semantico: ACEPTADO");
+                Console.WriteLine();
+                List<Quadruple> quads = IntermediateCodeGenerator.Generate(tree);
+                Console.WriteLine("Codigo intermedio (cuadruplos):");
+                Console.WriteLine("| # | Op | Arg1 | Arg2 | Resultado |");
+                Console.WriteLine("|---|----|------|------|-----------|");
+                for (int i = 0; i < quads.Count; i++)
+                {
+                    Quadruple q = quads[i];
+                    Console.WriteLine($"| {i} | {q.op} | {q.arg1} | {q.arg2} | {q.result} |");
+                }
+            }
             else
             {
                 Console.WriteLine("Analisis semantico: RECHAZADO");
