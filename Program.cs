@@ -4,35 +4,47 @@ class Program
     {
         string code = """
               start
-                whole edad1
-                dec precio
+                whole edad
+                whole cantidad
                 whole contador
-                whole x
-                whole nombre
-                edad1 = 0
-                precio = 3.14
-                puts "Ingresa tu edad" # Esto es un comentario
-                gets edad1
-                contador = edad1 + 25
-                if contador == 100
-                  puts "Hola", contador
-                elsif contador != 100
-                  puts precio, contador
+                dec precio
+                dec subtotal
+                dec envio
+                dec total
+                dec promedio
+                puts "Ingresa tu edad"
+                gets edad
+                puts "Ingresa precio unitario"
+                gets precio
+                puts "Ingresa cantidad"
+                gets cantidad
+                subtotal = precio * cantidad
+                envio = 10.0 / 2.0
+                total = (subtotal + envio) * 1.1 - 2.0
+                contador = 0
+                while contador < cantidad
+                  contador = contador + 1
+                  puts "Articulo", contador
+                end
+                if cantidad != 0
+                  promedio = total / cantidad
+                  puts "Promedio por articulo", promedio
+                end
+                if edad == 18
+                  puts "Tienes 18 justos"
+                elsif edad < 18
+                  puts "Eres menor de edad"
                 else
-                  x = 0
+                  puts "Eres mayor de edad"
                 end
-                while contador < 1000
-                  contador = contador + 1 * 2 - 10 / 2
-                  precio = precio + 10.5 / 0.25
+                if total <= 100.0
+                  puts "Total bajo"
                 end
-                if contador <= 25
-                  x = contador
+                if total > 500.0
+                  puts "Total alto"
                 end
-                if contador > 0
-                  nombre = contador
-                end
-                if contador >= 25
-                  puts nombre
+                if edad >= 18
+                  puts "Puedes comprar sin permiso"
                 end
                 finish
               """;
@@ -76,6 +88,15 @@ class Program
                     Quadruple q = quads[i];
                     Console.WriteLine($"| {i} | {q.op} | {q.arg1} | {q.arg2} | {q.result} |");
                 }
+                Console.WriteLine();
+                string asm = CodeGenerator8086.Generate(
+                    quads,
+                    SemanticAnalyzer.GetSymbols(),
+                    IntermediateCodeGenerator.GetTempTypes());
+                Console.WriteLine("Codigo objeto (Intel 8086, EMU8086):");
+                Console.WriteLine(asm);
+                File.WriteAllText("programa.asm", asm);
+                Console.WriteLine("Archivo 'programa.asm' generado.");
             }
             else
             {

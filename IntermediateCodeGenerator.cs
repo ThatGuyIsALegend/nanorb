@@ -8,6 +8,11 @@ static class IntermediateCodeGenerator
     static int tempCount;
     static int labelCount;
 
+    public static Dictionary<string, string> GetTempTypes()
+    {
+        return tempTypes.ToDictionary(kv => kv.Key, kv => kv.Value.ToString());
+    }
+
     public static List<Quadruple> Generate(SyntaxNode root, Dictionary<string, (bool isWhole, int declLine)> symbols)
     {
         quads = [];
