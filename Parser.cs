@@ -2,6 +2,7 @@ static class Parser
 {
     static List<(Token token, int line)> tokens = [];
     static int position = 0;
+    static int errorCount = 0;
 
     static Token Look => tokens[position].token;
     static int Line => tokens[position].line;
@@ -10,9 +11,11 @@ static class Parser
     {
         tokens = sourceTokens;
         position = 0;
+        errorCount = 0;
         try
         {
-            return Programa();
+            SyntaxNode tree = Programa();
+            return errorCount == 0 ? tree : null;
         }
         catch (SyntaxErrorException error)
         {
@@ -26,7 +29,7 @@ static class Parser
         SyntaxNode node = new("Programa");
         node.Add(Expect(TokenType.RESERVED_START));
         node.Add(Expect(TokenType.NEWLINE));
-        node.Add(Lineas());
+        node.Add(Lineas(TokenType.RESERVED_FINISH));
         node.Add(Expect(TokenType.RESERVED_FINISH));
         while (Check(TokenType.NEWLINE))
             node.Add(Expect(TokenType.NEWLINE));
@@ -35,14 +38,28 @@ static class Parser
         return node;
     }
 
-    static SyntaxNode Lineas()
+    static SyntaxNode Lineas(params TokenType[] seguidores)
     {
         SyntaxNode node = new("Lineas");
-        while (IsPrimerosLinea(Look.type))
+        while (!Check(TokenType.EOF) && Array.IndexOf(seguidores, Look.type) < 0)
         {
-            SyntaxNode? linea = Linea();
-            if (linea != null)
-                node.Add(linea);
+            if (IsPrimerosLinea(Look.type))
+            {
+                SyntaxNode? linea = Linea();
+                if (linea != null)
+                    node.Add(linea);
+            }
+            else
+            {
+                // Modo panico: token fuera de lugar al inicio de linea
+                // (p. ej. 'end' huerfano de un bloque abortado).
+                // Se reporta, se descarta un token para garantizar
+                // progreso y se sincroniza hasta la siguiente linea.
+                Console.WriteLine(Error("una instruccion").Message);
+                errorCount++;
+                Advance();
+                Synchronize();
+            }
         }
         return node;
     }
@@ -66,9 +83,39 @@ static class Parser
             Advance();
             return null;
         }
-        SyntaxNode instruccion = Instruccion();
-        Expect(TokenType.NEWLINE);
-        return instruccion;
+        try
+        {
+            SyntaxNode instruccion = Instruccion();
+            Expect(TokenType.NEWLINE);
+            return instruccion;
+        }
+        catch (SyntaxErrorException error)
+        {
+            // Modo panico: reporta el error y descarta tokens hasta
+            // sincronizar, luego continua con la siguiente linea.
+            Console.WriteLine(error.Message);
+            errorCount++;
+            Synchronize();
+            return null;
+        }
+    }
+
+    static void Synchronize()
+    {
+        while (!Check(TokenType.EOF))
+        {
+            if (Check(TokenType.NEWLINE))
+            {
+                Advance();
+                return;
+            }
+            if (Look.type is TokenType.RESERVED_END
+                or TokenType.RESERVED_ELSIF
+                or TokenType.RESERVED_ELSE
+                or TokenType.RESERVED_FINISH)
+                return;
+            Advance();
+        }
     }
 
     static SyntaxNode Instruccion()
@@ -149,19 +196,19 @@ static class Parser
         node.Add(Expect(TokenType.RESERVED_IF));
         node.Add(Condicion());
         node.Add(Expect(TokenType.NEWLINE));
-        node.Add(Lineas());
+        node.Add(Lineas(TokenType.RESERVED_ELSIF, TokenType.RESERVED_ELSE, TokenType.RESERVED_END, TokenType.RESERVED_FINISH));
         while (Check(TokenType.RESERVED_ELSIF))
         {
             node.Add(Expect(TokenType.RESERVED_ELSIF));
             node.Add(Condicion());
             node.Add(Expect(TokenType.NEWLINE));
-            node.Add(Lineas());
+            node.Add(Lineas(TokenType.RESERVED_ELSIF, TokenType.RESERVED_ELSE, TokenType.RESERVED_END, TokenType.RESERVED_FINISH));
         }
         if (Check(TokenType.RESERVED_ELSE))
         {
             node.Add(Expect(TokenType.RESERVED_ELSE));
             node.Add(Expect(TokenType.NEWLINE));
-            node.Add(Lineas());
+            node.Add(Lineas(TokenType.RESERVED_END, TokenType.RESERVED_FINISH));
         }
         node.Add(Expect(TokenType.RESERVED_END));
         return node;
@@ -173,7 +220,7 @@ static class Parser
         node.Add(Expect(TokenType.RESERVED_WHILE));
         node.Add(Condicion());
         node.Add(Expect(TokenType.NEWLINE));
-        node.Add(Lineas());
+        node.Add(Lineas(TokenType.RESERVED_END, TokenType.RESERVED_FINISH));
         node.Add(Expect(TokenType.RESERVED_END));
         return node;
     }
