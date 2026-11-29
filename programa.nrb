@@ -1,0 +1,44 @@
+start
+  whole edad
+  whole cantidad
+  whole contador
+  dec precio
+  dec subtotal
+  dec envio
+  dec total
+  dec promedio
+  puts "Ingresa tu edad"
+  gets edad
+  puts "Ingresa precio unitario"
+  gets precio
+  puts "Ingresa cantidad"
+  gets cantidad
+  subtotal = precio * cantidad
+  envio = 10.0 / 2.0
+  total = (subtotal + envio) * 1.1 - 2.0
+  contador = 0
+  while contador < cantidad
+    contador = contador + 1
+    puts "Articulo", contador
+  end
+  if cantidad != 0
+    promedio = total / cantidad
+    puts "Promedio por articulo", promedio
+  end
+  if edad == 18
+    puts "Tienes 18 justos"
+  elsif edad < 18
+    puts "Eres menor de edad"
+  else
+    puts "Eres mayor de edad"
+  end
+  if total <= 100.0
+    puts "Total bajo"
+  end
+  if total > 500.0
+    puts "Total alto"
+  end
+  if edad >= 18
+    puts "Puedes comprar sin permiso"
+  end
+finish

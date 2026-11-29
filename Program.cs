@@ -2,53 +2,14 @@ class Program
 {
     static void Main(string[] args)
     {
-        string code = """
-              start
-                whole edad
-                whole cantidad
-                whole contador
-                dec precio
-                dec subtotal
-                dec envio
-                dec total
-                dec promedio
-                puts "Ingresa tu edad"
-                gets edad
-                puts "Ingresa precio unitario"
-                gets precio
-                puts "Ingresa cantidad"
-                gets cantidad
-                subtotal = precio * cantidad
-                envio = 10.0 / 2.0
-                total = (subtotal + envio) * 1.1 - 2.0
-                contador = 0
-                while contador < cantidad
-                  contador = contador + 1
-                  puts "Articulo", contador
-                end
-                if cantidad != 0
-                  promedio = total / cantidad
-                  puts "Promedio por articulo", promedio
-                end
-                if edad == 18
-                  puts "Tienes 18 justos"
-                elsif edad < 18
-                  puts "Eres menor de edad"
-                else
-                  puts "Eres mayor de edad"
-                end
-                if total <= 100.0
-                  puts "Total bajo"
-                end
-                if total > 500.0
-                  puts "Total alto"
-                end
-                if edad >= 18
-                  puts "Puedes comprar sin permiso"
-                end
-                finish
-              """;
-
+        string path = args.Length > 0 ? args[0] : "programa.nrb";
+        if (!File.Exists(path))
+        {
+            Console.WriteLine($"Archivo fuente no encontrado: {path}");
+            Console.WriteLine("Uso: dotnet run [archivo.nrb]");
+            return;
+        }
+        string code = File.ReadAllText(path);
         code = code.Replace("\r\n", "\n"); // CAMBIO: normaliza saltos de línea Windows (\r\n) a Unix (\n)
                                            // para que el \r no se clasifique como carácter inválido (ERROR)
 
