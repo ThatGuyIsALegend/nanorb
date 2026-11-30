@@ -115,10 +115,19 @@ ElemSalida  → STRING | Expresion
 Condicional → if Condicion NEWLINE Lineas (elsif Condicion NEWLINE Lineas)* (else NEWLINE Lineas)? end
 CicloWhile  → while Condicion NEWLINE Lineas end
 Condicion   → Expresion op-rel Expresion        ; op-rel: < <= > >= == !=
-Expresion   → Termino ((+ | -) Termino)*
-Termino     → Factor ((* | /) Factor)*
+Expresion   → Termino Expresion'
+Expresion'  → + Termino Expresion' | - Termino Expresion' | ε
+Termino     → Factor Termino'
+Termino'    → * Factor Termino' | / Factor Termino' | ε
 Factor      → ( Expresion ) | id | INT | REAL
 ```
+
+> Eliminación de recursión izquierda: la forma original `Expresion → Expresion + Termino | Expresion - Termino | Termino`
+> (y análogo en `Termino`) no es LL(1) — con `FIRST` solapados el parser no decide con 1 token y
+> la recursión directa lo colgaría. Se elimina con colas `Expresion'` / `Termino'`.
+> En código no hay métodos `Expresion'` / `Termino'`: se implementan como bucles
+> `while(Look is SUM/SUB...)` (`Parser.cs:248`) y `while(Look is MUL/DIV...)` (`Parser.cs:268`)
+> que anidan a la izquierda. La notación `((+|-) Termino)*` es la misma idea en EBNF.
 
 Llamadas en código: `Programa:27, Lineas:41, Linea:79, Instruccion:121, Declaracion:142, Asignacion:153, Entrada:162, Salida:171, Condicional:193, CicloWhile:217, Condicion:228, Expresion:245, Termino:265, Factor:286`.
 
@@ -131,10 +140,10 @@ Llamadas en código: `Programa:27, Lineas:41, Linea:79, Instruccion:121, Declara
 | `Linea` (`IsPrimerosLinea`, `Parser.cs:67`) | `NEWLINE whole dec id gets puts if while` | según llamador |
 | `Instruccion` (`switch`, `Parser.cs:123`) | `whole/dec→Decl, id→Asig, gets→Entr, puts→Sal, if→Cond, while→While` | — |
 | `Declaracion` | `{whole, dec}` | `NEWLINE` |
-| `Expresion/Termino/Factor` | `Factor: {(, id, INT, REAL}` | `+ -` cierra `Termino`; `* /` cierra `Factor`; `op-rel, ), ,, NEWLINE, elsif/else/end/finish` cierran hacia arriba |
+| `Expresion/Termino/Factor` | `Factor: {(, id, INT, REAL}`, `FIRST(Expresion')={+,-,ε}`, `FIRST(Termino')={*,/,ε}` | `FOLLOW(Expresion')=FOLLOW(Expresion)`: `op-rel, ), ,, NEWLINE, elsif/else/end/finish`; `FOLLOW(Termino')=FOLLOW(Termino)`: `+ -, ...` (lo de arriba) |
 | `Lineas(seguidores)` | hereda `FIRST(Linea)` | **el parámetro**: `Programa:[FINISH]`, `if:[ELSIF,ELSE,END,FINISH]`, `while:[END,FINISH]` |
 
-Tabla LL(1) = los `switch/if`: si dos ramas compartieran token inicial, la gramática dejaría de ser LL(1). La precedencia `* /` sobre `+ -` NO usa tabla: sale gratis de la jerarquía `Expresion → Termino → Factor` (lo de abajo ata más fuerte). Asociatividad izquierda = bucles `while(Look is SUM/SUB...)` que anidan a la izquierda.
+Tabla LL(1) = los `switch/if`: si dos ramas compartieran token inicial, la gramática dejaría de ser LL(1). La precedencia `* /` sobre `+ -` NO usa tabla: sale gratis de la jerarquía `Expresion → Termino Expresion' → Factor Termino'` (lo de abajo ata más fuerte). Asociatividad izquierda = bucles `while(Look is SUM/SUB...)` que anidan a la izquierda (implementan `Expresion'` / `Termino'` sin recursión).
 
 ---
 
@@ -170,7 +179,7 @@ Programa → START NEWLINE Lineas FINISH
 Lineas   → Declaracion Asignacion            (para ante FINISH sin consumirlo)
 Decl     → whole x
 Asig     → x = Expresion
-Expr     → Termino(+Termino)?  → 2 + (3*4)   ; el * queda más profundo = se evalúa antes
+Expr     → Termino Expresion' → 2 + (3*4)  ; Expresion' → + Termino Expresion', con Expresion' → ε al final; el * queda más profundo en Termino' = se evalúa antes
 ```
 
 Árbol (`SyntaxNode.ToTreeString`, `SyntaxNode.cs:20`): `Programa > {START, Lineas > {Declaracion, Asignacion > {id, =, Expresion > ...}}, FINISH}`. De ahí: semántico chequea tipos `whole/dec` → cuádruplos (`DECLARE, =, +, *, WRITE, IF_FALSE, GOTO...`) → ASM 8086 a `programa.asm`.
