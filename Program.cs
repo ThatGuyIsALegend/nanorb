@@ -40,7 +40,19 @@ class Program
             {
                 Console.WriteLine("Analisis semantico: ACEPTADO");
                 Console.WriteLine();
-                List<Quadruple> quads = IntermediateCodeGenerator.Generate(tree, SemanticAnalyzer.GetSymbols());
+                var symbols = SemanticAnalyzer.GetSymbols();
+                Console.WriteLine("Tabla de simbolos:");
+                Console.WriteLine("| # | Nombre | Tipo | Linea decl |");
+                Console.WriteLine("|---|--------|------|------------|");
+                int symRow = 1;
+                foreach (var kv in symbols.OrderBy(kv => kv.Value.declLine))
+                {
+                    string symType = kv.Value.isWhole ? "whole" : "dec";
+                    Console.WriteLine($"| {symRow} | {kv.Key} | {symType} | {kv.Value.declLine} |");
+                    symRow++;
+                }
+                Console.WriteLine();
+                List<Quadruple> quads = IntermediateCodeGenerator.Generate(tree, symbols);
                 Console.WriteLine("Codigo intermedio (cuadruplos):");
                 Console.WriteLine("| # | Op | Arg1 | Arg2 | Resultado |");
                 Console.WriteLine("|---|----|------|------|-----------|");
@@ -52,7 +64,7 @@ class Program
                 Console.WriteLine();
                 string asm = CodeGenerator8086.Generate(
                     quads,
-                    SemanticAnalyzer.GetSymbols(),
+                    symbols,
                     IntermediateCodeGenerator.GetTempTypes());
                 Console.WriteLine("Codigo objeto (Intel 8086, EMU8086):");
                 Console.WriteLine(asm);
